@@ -1,0 +1,19 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and generated artifacts
+node_modules/
+**/node_modules/
+coverage/
+dist/
+.DS_Store
+
+# Prisma local artifacts
+**/prisma/*.db
+**/prisma/*.db-journal
+
+# Logs
+*.log
+npm-debug.log*

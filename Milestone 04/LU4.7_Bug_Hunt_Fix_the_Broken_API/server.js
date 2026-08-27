@@ -1,41 +1,30 @@
-// Friday Deploy Disaster - two bugs live in this file.
-//
-// BUG 05 - CORS middleware is missing entirely.
-//   The frontend at http://localhost:5173 will be blocked by the browser
-//   with a CORS error on every request. The API works in Postman (not a
-//   browser) so the developer assumed it was working. It is not.
-//   Fix it
-//
-// BUG 06 - PORT is hardcoded and the Prisma DB URL is passed inline.
-//   Hardcoded values are committed to git history. The database password
-//   is now visible to anyone with repo access.
-//   Fix it
+// Friday Deploy Disaster — production-safe Express entry point.
+
+require('dotenv').config();
 
 const express = require('express');
+const cors = require('cors');
 const { PrismaClient } = require('@prisma/client');
 const userRouter = require('./src/user.controller');
+const errorHandler = require('./src/middleware/errorHandler');
 
-// BUG 06
-const prisma = new PrismaClient({
-  datasources: {
-    db: {
-      url: 'postgresql://admin:supersecretpassword@localhost:5432/forge_db',
-    },
-  },
-});
+// Prisma reads DATABASE_URL from the environment through schema.prisma.
+const prisma = new PrismaClient();
 
 const app = express();
+const frontendOrigin = process.env.FRONTEND_ORIGIN || 'http://localhost:5173';
+
+app.use(cors({ origin: frontendOrigin }));
 app.use(express.json());
 
-// BUG 05
-
 app.use('/users', userRouter);
-
-const errorHandler = require('./src/middleware/errorHandler');
 app.use(errorHandler);
 
-// BUG 06
-const PORT = 3000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+const PORT = Number(process.env.PORT) || 3000;
+
+if (require.main === module) {
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+}
 
 module.exports = app;
+module.exports.prisma = prisma;
